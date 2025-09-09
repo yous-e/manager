@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UserManager - Administration</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4e73df;
+            --secondary-color: #f8f9fc;
+            --accent-color: #36b9cc;
+            --danger-color: #e74a3b;
+            --success-color: #1cc88a;
+            --warning-color: #f6c23e;
+        }
+        
+        body {
+            background-color: #f8f9fc;
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        .login-container {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        
+        .login-card {
+            width: 100%;
+            max-width: 450px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .login-header {
+            background: var(--primary-color);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .login-body {
+            padding: 30px;
+        }
+        
+        .dashboard-container {
+            display: none;
+        }
+        
+        .sidebar {
+            background: linear-gradient(180deg, var(--primary-color) 10%, #224abe 100%);
+            color: white;
+            height: 100vh;
+            position: fixed;
+            width: 250px;
+            padding-top: 20px;
+        }
+        
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+        }
+        
+        .navbar {
+            background-color: white;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            background-color: white;
+            border-bottom: 1px solid #e3e6f0;
+            font-weight: bold;
+        }
+        
+        .user-table {
+            width: 100%;
+        }
+        
+        .user-table th {
+            border-top: none;
+            font-weight: 600;
+            color: #6e707e;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-warning {
+            background-color: var(--warning-color);
+            border-color: var(--warning-color);
+        }
+        
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .stat-card {
+            border-left: 4px solid;
+            border-radius: 5px;
+        }
+        
+        .stat-card.primary {
+            border-left-color: var(--primary-color);
+        }
+        
+        .stat-card.success {
+            border-left-color: var(--success-color);
+        }
+        
+        .stat-card.danger {
+            border-left-color: var(--danger-color);
+        }
+        
+        .stat-card.accent {
+            border-left-color: var(--accent-color);
+        }
+        
+        .role-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .role-admin {
+            background-color: rgba(78, 115, 223, 0.2);
+            color: var(--primary-color);
+        }
+        
+        .role-user {
+            background-color: rgba(28, 200, 138, 0.2);
+            color: var(--success-color);
+        }
+        
+        .role-selector {
+            display: flex;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .role-option {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            background-color: #e9ecef;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .role-option.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .role-option:not(.active):hover {
+            background-color: #dae0e5;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Page de connexion -->
+    <div id="loginPage" class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <h3><i class="fas fa-users-cog me-2"></i>UserManager</h3>
+                <p class="mb-0">Connexion à votre espace</p>
+            </div>
+            <div class="login-body">
+                <div id="loginAlert" class="alert alert-danger d-none" role="alert"></div>
+                <form id="loginForm">
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Adresse email</label>
+                        <input type="email" class="form-control" id="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Mot de passe</label>
+                        <input type="password" class="form-control" id="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Se connecter</button>
+                </form>
+                <hr>
+                <div class="text-center">
+                    <p class="mb-0">Nouvel utilisateur?</p>
+                    <a href="#" id="showRegister">Créer un compte</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire d'inscription -->
+    <div id="registerPage" class="login-container" style="display: none;">
+        <div class="login-card">
+            <div class="login-header">
+                <h3><i class="fas fa-user-plus me-2"></i>Inscription</h3>
+                <p class="mb-0">Créer un nouveau compte</p>
+            </div>
+            <div class="login-body">
+                <div id="registerAlert" class="alert d-none" role="alert"></div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Type de compte</label>
+                    <div class="role-selector">
+                        <div class="role-option active" data-role="user">Utilisateur</div>
+                        <div class="role-option" data-role="admin">Administrateur</div>
+                    </div>
+                </div>
+                
+                <form id="registerForm">
+                    <input type="hidden" id="userRole" name="role" value="user">
+                    
+                    <div class="mb-3">
+                        <label for="registerName" class="form-label">Nom complet</label>
+                        <input type="text" class="form-control" id="registerName" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="registerEmail" class="form-label">Adresse email</label>
+                        <input type="email" class="form-control" id="registerEmail" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="registerPassword" class="form-label">Mot de passe</label>
+                        <input type="password" class="form-control" id="registerPassword" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="confirmPassword" class="form-label">Confirmer le mot de passe</label>
+                        <input type="password" class="form-control" id="confirmPassword" required>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success w-100">Créer le compte</button>
+                </form>
+                
+                <hr>
+                <div class="text-center">
+                    <a href="#" id="showLogin">Retour à la connexion</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboardPage" class="dashboard-container">
+        <div class="sidebar">
+            <div class="px-3 py-4">
+                <h4 class="text-center"><i class="fas fa-users-cog me-2"></i>UserManager</h4>
+                <hr>
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#">
+                            <i class="fas fa-home me-2"></i> Tableau de bord
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">
+                            <i class="fas fa-users me-2"></i> Utilisateurs
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">
+                            <i class="fas fa-cog me-2"></i> Paramètres
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" id="logoutBtn">
+                            <i class="fas fa-sign-out-alt me-2"></i> Déconnexion
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <nav class="navbar navbar-expand-lg">
+                <div class="container-fluid">
+                    <button class="navbar-toggler" type="button">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="d-flex align-items-center">
+                        <span class="me-3">Connecté en tant que: <strong id="currentUser">admin@example.com</strong></span>
+                        <div class="user-avatar">
+                            <span id="userInitial">A</span>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="container-fluid">
+                <h1 class="h3 mb-4 text-gray-800">Tableau de bord</h1>
+                
+                <div class="row">
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="card stat-card primary h-100">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                            Utilisateurs totaux</div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="totalUsers">12</div>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="card stat-card success h-100">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                            Admins</div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="totalAdmins">3</div>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="fas fa-user-shield fa-2x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="card stat-card accent h-100">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                            Utilisateurs actifs</div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="activeUsers">10</div>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="fas fa-user-check fa-2x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="card stat-card danger h-100">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                            Comptes désactivés</div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="inactiveUsers">2</div>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="fas fa-user-times fa-2x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h6 class="m-0 font-weight-bold text-primary">Liste des utilisateurs</h6>
+                        <div>
+                            <button class="btn btn-sm btn-warning me-2" id="addUserBtn">
+                                <i class="fas fa-plus me-1"></i> Ajouter
+                            </button>
+                            <button class="btn btn-sm btn-primary" id="refreshUsers">
+                                <i class="fas fa-sync-alt me-1"></i> Actualiser
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="usersAlert" class="alert d-none"></div>
+                        <div class="table-responsive">
+                            <table class="table table-bordered user-table" id="usersTable">
+                                <thead>
+                                    <tr>
+                                        <th>Nom</th>
+                                        <th>Email</th>
+                                        <th>Rôle</th>
+                                        <th>Statut</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Les utilisateurs seront chargés ici -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal d'ajout d'utilisateur -->
+    <div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Ajouter un utilisateur</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addUserForm">
+                        <div class="mb-3">
+                            <label class="form-label">Type de compte</label>
+                            <div class="role-selector">
+                                <div class="role-option active" data-role="user">Utilisateur</div>
+                                <div class="role-option" data-role="admin">Administrateur</div>
+                            </div>
+                            <input type="hidden" id="modalUserRole" name="role" value="user">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="userName" class="form-label">Nom complet</label>
+                            <input type="text" class="form-control" id="userName" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="userEmail" class="form-label">Adresse email</label>
+                            <input type="email" class="form-control" id="userEmail" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="userPassword" class="form-label">Mot de passe</label>
+                            <input type="password" class="form-control" id="userPassword" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="button" class="btn btn-primary" id="submitAddUser">Ajouter</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Données simulées pour la démonstration
+        const mockUsers = [
+            { id: 1, name: "Jean Dupont", email: "jean.dupont@example.com", role: "admin", status: "Actif" },
+            { id: 2, name: "Marie Martin", email: "marie.martin@example.com", role: "user", status: "Actif" },
+            { id: 3, name: "Pierre Leroy", email: "pierre.leroy@example.com", role: "user", status: "Actif" },
+            { id: 4, name: "Sophie Lambert", email: "sophie.lambert@example.com", role: "admin", status: "Inactif" },
+            { id: 5, name: "Lucie Moreau", email: "lucie.moreau@example.com", role: "user", status: "Actif" },
+            { id: 6, name: "Thomas Bernard", email: "thomas.bernard@example.com", role: "user", status: "Actif" }
+        ];
+
+        // Simulation de la base de données avec localStorage
+        const initDatabase = () => {
+            if (!localStorage.getItem('users')) {
+                localStorage.setItem('users', JSON.stringify(mockUsers));
+            }
+            
+            if (!localStorage.getItem('authUsers')) {
+                localStorage.setItem('authUsers', JSON.stringify([
+                    { 
+                        id: 1, 
+                        email: 'admin@example.com', 
+                        password: 'admin123', 
+                        name: 'Administrateur Principal',
+                        role: 'admin'
+                    },
+                    { 
+                        id: 2, 
+                        email: 'user@example.com', 
+                        password: 'user123', 
+                        name: 'Utilisateur Standard',
+                        role: 'user'
+                    }
+                ]));
+            }
+        };
+
+        // Gestion de l'authentification
+        const auth = {
+            currentUser: null,
+            
+            login: (email, password) => {
+                const users = JSON.parse(localStorage.getItem('authUsers'));
+                const user = users.find(u => u.email === email && u.password === password);
+                
+                if (user) {
+                    auth.currentUser = user;
+                    localStorage.setItem('currentUser', JSON.stringify(user));
+                    return true;
+                }
+                return false;
+            },
+            
+            register: (name, email, password, role) => {
+                const authUsers = JSON.parse(localStorage.getItem('authUsers'));
+                const users = JSON.parse(localStorage.getItem('users'));
+                
+                if (authUsers.find(u => u.email === email)) {
+                    return { success: false, message: "Cet email est déjà utilisé." };
+                }
+                
+                const newId = Math.max(...authUsers.map(u => u.id), 0) + 1;
+                
+                const newAuthUser = { 
+                    id: newId, 
+                    email, 
+                    password, 
+                    name, 
+                    role 
+                };
+                
+                const newUser = { 
+                    id: newId, 
+                    name, 
+                    email, 
+                    role, 
+                    status: "Actif" 
+                };
+                
+                authUsers.push(newAuthUser);
+                users.push(newUser);
+                
+                localStorage.setItem('authUsers', JSON.stringify(authUsers));
+                localStorage.setItem('users', JSON.stringify(users));
+                
+                return { success: true, message: "Compte créé avec succès." };
+            },
+            
+            logout: () => {
+                auth.currentUser = null;
+                localStorage.removeItem('currentUser');
+            },
+            
+            checkAuth: () => {
+                const user = localStorage.getItem('currentUser');
+                if (user) {
+                    auth.currentUser = JSON.parse(user);
+                    return true;
+                }
+                return false;
+            },
+            
+            // Vérifier si l'utilisateur actuel est admin
+            isAdmin: () => {
+                return auth.currentUser && auth.currentUser.role === 'admin';
+            }
+        };
+
+        // Gestion de l'interface utilisateur
+        const ui = {
+            showLogin: () => {
+                document.getElementById('loginPage').style.display = 'flex';
+                document.getElementById('registerPage').style.display = 'none';
+                document.getElementById('dashboardPage').style.display = 'none';
+            },
+            
+            showRegister: () => {
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('registerPage').style.display = 'flex';
+                document.getElementById('dashboardPage').style.display = 'none';
+            },
+            
+            showDashboard: () => {
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('registerPage').style.display = 'none';
+                document.getElementById('dashboardPage').style.display = 'block';
+                
+                // Mettre à jour les informations de l'utilisateur connecté
+                document.getElementById('currentUser').textContent = auth.currentUser.email;
+                document.getElementById('userInitial').textContent = auth.currentUser.name.charAt(0).toUpperCase();
+                
+                // Charger les utilisateurs
+                userManager.loadUsers();
+                
+                // Cacher les fonctionnalités admin si l'utilisateur n'est pas admin
+                if (!auth.isAdmin()) {
+                    document.getElementById('addUserBtn').style.display = 'none';
+                } else {
+                    document.getElementById('addUserBtn').style.display = 'inline-block';
+                }
+            },
+            
+            showAlert: (elementId, message, type = 'danger') => {
+                const alert = document.getElementById(elementId);
+                alert.textContent = message;
+                alert.className = `alert alert-${type}`;
+                alert.classList.remove('d-none');
+                
+                // Cacher l'alerte après 5 secondes
+                setTimeout(() => {
+                    alert.classList.add('d-none');
+                }, 5000);
+            },
+            
+            hideAlert: (elementId) => {
+                document.getElementById(elementId).classList.add('d-none');
+            },
+            
+            // Configurer les sélecteurs de rôle
+            setupRoleSelectors: () => {
+                // Pour la page d'inscription
+                const registerRoleOptions = document.querySelectorAll('#registerPage .role-option');
+                registerRoleOptions.forEach(option => {
+                    option.addEventListener('click', () => {
+                        registerRoleOptions.forEach(o => o.classList.remove('active'));
+                        option.classList.add('active');
+                        document.getElementById('userRole').value = option.dataset.role;
+                    });
+                });
+                
+                // Pour la modal d'ajout
+                const modalRoleOptions = document.querySelectorAll('#addUserModal .role-option');
+                modalRoleOptions.forEach(option => {
+                    option.addEventListener('click', () => {
+                        modalRoleOptions.forEach(o => o.classList.remove('active'));
+                        option.classList.add('active');
+                        document.getElementById('modalUserRole').value = option.dataset.role;
+                    });
+                });
+            }
+        };
+
+        // Gestion des utilisateurs
+        const userManager = {
+            loadUsers: () => {
+                const users = JSON.parse(localStorage.getItem('users'));
+                const tbody = document.querySelector('#usersTable tbody');
+                tbody.innerHTML = '';
+                
+                // Mettre à jour les statistiques
+                document.getElementById('totalUsers').textContent = users.length;
+                document.getElementById('totalAdmins').textContent = users.filter(u => u.role === 'admin').length;
+                document.getElementById('activeUsers').textContent = users.filter(u => u.status === 'Actif').length;
+                document.getElementById('inactiveUsers').textContent = users.filter(u => u.status === 'Inactif').length;
+                
+                users.forEach(user => {
+                    const row = document.createElement('tr');
+                    
+                    // Vérifier si l'utilisateur connecté peut supprimer cet utilisateur
+                    // Un admin ne peut pas se supprimer lui-même
+                    const canDelete = auth.isAdmin() && auth.currentUser.id !== user.id;
+                    
+                    row.innerHTML = `
+                        <td>${user.name}</td>
+                        <td>${user.email}</td>
+                        <td>
+                            <span class="role-badge ${user.role === 'admin' ? 'role-admin' : 'role-user'}">
+                                ${user.role === 'admin' ? 'Administrateur' : 'Utilisateur'}
+                            </span>
+                        </td>
+                        <td><span class="badge bg-${user.status === 'Actif' ? 'success' : 'danger'}">${user.status}</span></td>
+                        <td>
+                            ${canDelete ? 
+                                `<button class="btn btn-sm btn-danger delete-user" data-id="${user.id}">
+                                    <i class="fas fa-trash"></i> Supprimer
+                                </button>` : 
+                                '<span class="text-muted">Non autorisé</span>'
+                            }
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                // Ajouter les écouteurs d'événements pour les boutons de suppression
+                document.querySelectorAll('.delete-user').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const userId = e.target.closest('.delete-user').dataset.id;
+                        userManager.deleteUser(userId);
+                    });
+                });
+            },
+            
+            deleteUser: (userId) => {
+                if (!confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) return;
+                
+                let users = JSON.parse(localStorage.getItem('users'));
+                let authUsers = JSON.parse(localStorage.getItem('authUsers'));
+                
+                users = users.filter(user => user.id !== parseInt(userId));
+                authUsers = authUsers.filter(user => user.id !== parseInt(userId));
+                
+                localStorage.setItem('users', JSON.stringify(users));
+                localStorage.setItem('authUsers', JSON.stringify(authUsers));
+                
+                ui.showAlert('usersAlert', 'Utilisateur supprimé avec succès.', 'success');
+                userManager.loadUsers();
+            },
+            
+            addUser: (name, email, password, role) => {
+                const authUsers = JSON.parse(localStorage.getItem('authUsers'));
+                const users = JSON.parse(localStorage.getItem('users'));
+                
+                if (authUsers.find(u => u.email === email)) {
+                    return { success: false, message: "Cet email est déjà utilisé." };
+                }
+                
+                const newId = Math.max(...authUsers.map(u => u.id), 0) + 1;
+                
+                const newAuthUser = { 
+                    id: newId, 
+                    email, 
+                    password, 
+                    name, 
+                    role 
+                };
+                
+                const newUser = { 
+                    id: newId, 
+                    name, 
+                    email, 
+                    role, 
+                    status: "Actif" 
+                };
+                
+                authUsers.push(newAuthUser);
+                users.push(newUser);
+                
+                localStorage.setItem('authUsers', JSON.stringify(authUsers));
+                localStorage.setItem('users', JSON.stringify(users));
+                
+                return { success: true, message: "Utilisateur ajouté avec succès." };
+            }
+        };
+
+        // Initialisation de l'application
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialiser la base de données
+            initDatabase();
+            
+            // Configurer les sélecteurs de rôle
+            ui.setupRoleSelectors();
+            
+            // Initialiser les modales Bootstrap
+            const addUserModal = new bootstrap.Modal(document.getElementById('addUserModal'));
+            
+            // Vérifier si l'utilisateur est déjà connecté
+            if (auth.checkAuth()) {
+                ui.showDashboard();
+            } else {
+                ui.showLogin();
+            }
+            
+            // Gestionnaires d'événements pour la connexion
+            document.getElementById('loginForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                ui.hideAlert('loginAlert');
+                
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                
+                if (auth.login(email, password)) {
+                    ui.showDashboard();
+                } else {
+                    ui.showAlert('loginAlert', 'Email ou mot de passe incorrect.');
+                }
+            });
+            
+            // Gestionnaires d'événements pour l'inscription
+            document.getElementById('registerForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                ui.hideAlert('registerAlert');
+                
+                const name = document.getElementById('registerName').value;
+                const email = document.getElementById('registerEmail').value;
+                const password = document.getElementById('registerPassword').value;
+                const confirmPassword = document.getElementById('confirmPassword').value;
+                const role = document.getElementById('userRole').value;
+                
+                if (password !== confirmPassword) {
+                    ui.showAlert('registerAlert', 'Les mots de passe ne correspondent pas.');
+                    return;
+                }
+                
+                const result = auth.register(name, email, password, role);
+                if (result.success) {
+                    ui.showAlert('registerAlert', result.message, 'success');
+                    setTimeout(() => {
+                        // Se connecter automatiquement après l'inscription
+                        if (auth.login(email, password)) {
+                            ui.showDashboard();
+                        }
+                    }, 2000);
+                } else {
+                    ui.showAlert('registerAlert', result.message);
+                }
+            });
+            
+            // Boutons de navigation
+            document.getElementById('showRegister').addEventListener('click', (e) => {
+                e.preventDefault();
+                ui.showRegister();
+            });
+            
+            document.getElementById('showLogin').addEventListener('click', (e) => {
+                e.preventDefault();
+                ui.showLogin();
+            });
+            
+            document.getElementById('logoutBtn').addEventListener('click', (e) => {
+                e.preventDefault();
+                auth.logout();
+                ui.showLogin();
+            });
+            
+            document.getElementById('refreshUsers').addEventListener('click', () => {
+                userManager.loadUsers();
+                ui.showAlert('usersAlert', 'Liste des utilisateurs actualisée.', 'success');
+            });
+            
+            // Gestion de l'ajout d'utilisateur
+            document.getElementById('addUserBtn').addEventListener('click', () => {
+                // Réinitialiser le formulaire
+                document.getElementById('addUserForm').reset();
+                document.querySelectorAll('#addUserModal .role-option').forEach(o => o.classList.remove('active'));
+                document.querySelector('#addUserModal .role-option[data-role="user"]').classList.add('active');
+                document.getElementById('modalUserRole').value = 'user';
+                
+                addUserModal.show();
+            });
+            
+            document.getElementById('submitAddUser').addEventListener('click', () => {
+                const name = document.getElementById('userName').value;
+                const email = document.getElementById('userEmail').value;
+                const password = document.getElementById('userPassword').value;
+                const role = document.getElementById('modalUserRole').value;
+                
+                const result = userManager.addUser(name, email, password, role);
+                
+                if (result.success) {
+                    addUserModal.hide();
+                    userManager.loadUsers();
+                    ui.showAlert('usersAlert', result.message, 'success');
+                } else {
+                    ui.showAlert('usersAlert', result.message);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
